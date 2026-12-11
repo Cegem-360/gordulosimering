@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Auth;
 /**
  * A bejelentkezett vevő kedvezménye egy termékcsoportra (Csoportkód): az alap
  * kedvezménye és az adott csoportra kapott kedvezmény közül a nagyobb.
- * Vendégnek nincs vevőkedvezménye. Kérésenként egyszer tölti be a vevő
+ * A vendég a shop.guest_discount_percentage kedvezményt kapja. Kérésenként egyszer tölti be a vevő
  * kedvezményeit, hogy a terméklisták ne kérdezzék le termékenként.
  */
 final class CustomerDiscounts
@@ -24,7 +24,9 @@ final class CustomerDiscounts
         $user = Auth::user();
 
         if (! $user instanceof User) {
-            return 0.0;
+            $percentage = (float) config('shop.guest_discount_percentage');
+
+            return min(max($percentage, 0.0), 100.0);
         }
 
         $discounts = $this->loaded[$user->getKey()] ??= $this->load($user);

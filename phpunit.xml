@@ -29,6 +29,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="SHOP_GUEST_DISCOUNT_PERCENTAGE" value="0"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
     </php>
 </phpunit>

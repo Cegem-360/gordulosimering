@@ -52,12 +52,73 @@ it('gives new users a 10% base discount by default', function (): void {
         ->and($user->fresh()->base_discount_percentage)->toBe('10.00');
 });
 
-it('charges guests the full price', function (): void {
+it('gives guests the guest discount on every product', function (?string $groupCode): void {
+    config(['shop.guest_discount_percentage' => 10]);
+
+    $product = discountedProduct(['group_code' => $groupCode]);
+
+    expect($product->hasDiscount())->toBeTrue()
+        ->and($product->discount_percentage)->toBe(10.0)
+        ->and($product->discounted_price)->toBe(900)
+        ->and($product->unit_price)->toBe(900.0);
+})->with([
+    'grouped product' => ['CT'],
+    'product without a group code' => [null],
+]);
+
+it('charges guests the full price when the guest discount is off', function (): void {
+    config(['shop.guest_discount_percentage' => 0]);
+
     $product = discountedProduct();
 
     expect($product->hasDiscount())->toBeFalse()
         ->and($product->discount_percentage)->toBe(0.0)
         ->and($product->unit_price)->toBe(1000.0);
+});
+
+it('gives guests the larger sale discount instead of the guest discount', function (): void {
+    config(['shop.guest_discount_percentage' => 10]);
+
+    expect(discountedProduct(['is_on_sale' => true, 'sale_percentage' => 30])->discount_percentage)->toBe(30.0)
+        ->and(discountedProduct(['is_on_sale' => true, 'sale_percentage' => 5])->discount_percentage)->toBe(10.0);
+});
+
+it('caps the guest discount between 0% and 100%', function (float $configured, float $expected): void {
+    config(['shop.guest_discount_percentage' => $configured]);
+
+    expect(discountedProduct()->discount_percentage)->toBe($expected);
+})->with([
+    'negative' => [-5.0, 0.0],
+    'over 100' => [150.0, 100.0],
+]);
+
+it('stores the guest discounted price on the order items of a guest order', function (): void {
+    config(['shop.guest_discount_percentage' => 10]);
+
+    $cart = Cart::factory()->create(['user_id' => null, 'session_id' => session()->getId()]);
+    $product = discountedProduct();
+
+    CartItem::factory()->create(['cart_id' => $cart->id, 'product_id' => $product->id, 'quantity' => 2]);
+
+    Livewire::test(CheckOut::class)
+        ->set('data.customer_type', 'private')
+        ->set('data.billing_name', 'Guest User')
+        ->set('data.billing_email', 'guest@example.com')
+        ->set('data.billing_phone', '+36301234567')
+        ->set('data.billing_postcode', '1234')
+        ->set('data.billing_city', 'Budapest')
+        ->set('data.billing_address_1', 'Test Street 1')
+        ->set('data.billing_country', 'Magyarország')
+        ->set('selectedShippingMethod', ShippingMethod::factory()->create()->id)
+        ->set('selectedPaymentMethod', 'cod')
+        ->set('acceptTerms', true)
+        ->call('create');
+
+    expect(Order::query()->whereNull('user_id')->sole()->orderItems->sole())
+        ->regular_price->toBe('1000.00')
+        ->discount_percentage->toBe('10.00')
+        ->total->toBe('900.00')
+        ->subtotal->toBe('1800.00');
 });
 
 it('applies the base discount to every product of a logged-in customer', function (?string $groupCode): void {
