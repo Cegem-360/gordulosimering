@@ -26,6 +26,7 @@ return [
     'product_code' => 'Termékkód',
     'is_service' => 'Szolgáltatás',
     'is_web_visible' => 'Webshopban látszik',
+    'created_from_integra_at' => 'Integrából létrehozva',
     'is_inactive' => 'Inaktív',
     'catalog_number' => 'Katalógusszám',
     'type' => 'Típus',

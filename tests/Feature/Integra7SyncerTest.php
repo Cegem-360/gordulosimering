@@ -206,6 +206,7 @@ it('creates a hidden product from a code that is new in Integra7', function (): 
         ->stock_quantity->toBe(5.0)
         ->inner_diameter->toBe(25.0)
         ->is_web_visible->toBeFalse()
+        ->created_from_integra_at->not->toBeNull()
         ->and(Product::query()->where('product_code', 'OLD')->exists())->toBeFalse();
 
     expect(resolve(Integra7Syncer::class)->sync()['created'])->toBe(0)
@@ -350,4 +351,31 @@ it('lets the admin list only the hidden products', function (): void {
         ->filterTable('is_web_visible', false)
         ->assertCanSeeTableRecords([$hidden])
         ->assertCanNotSeeTableRecords([$visible]);
+});
+
+it('lets the admin list the hidden products that are new in Integra7', function (): void {
+    /** @var TestCase $this */
+    $this->actingAs(User::factory()->admin()->create());
+    $newHidden = Product::factory()->hidden()->createdFromIntegra()->create();
+    $newApproved = Product::factory()->createdFromIntegra()->create();
+    $manualHidden = Product::factory()->hidden()->create();
+    $visible = Product::factory()->create();
+
+    Livewire::test(ListProducts::class)
+        ->filterTable('new_from_integra')
+        ->assertCanSeeTableRecords([$newHidden])
+        ->assertCanNotSeeTableRecords([$newApproved, $manualHidden, $visible]);
+});
+
+it('lets the admin show the selected products in the webshop at once', function (): void {
+    /** @var TestCase $this */
+    $this->actingAs(User::factory()->admin()->create());
+    $selected = Product::factory()->hidden()->createdFromIntegra()->count(2)->create();
+    $other = Product::factory()->hidden()->createdFromIntegra()->create();
+
+    Livewire::test(ListProducts::class)
+        ->callTableBulkAction('showInWebshop', $selected);
+
+    expect($selected->map->fresh()->every->is_web_visible)->toBeTrue()
+        ->and($other->fresh()->is_web_visible)->toBeFalse();
 });

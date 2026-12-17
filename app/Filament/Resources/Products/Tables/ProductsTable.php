@@ -17,8 +17,10 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -42,6 +44,10 @@ final class ProductsTable
                     ->boolean(),
                 IconColumn::make('is_inactive')
                     ->boolean(),
+                TextColumn::make('created_from_integra_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 ToggleColumn::make('is_featured')
                     ->label('Kiemelt'),
                 TextColumn::make('name')
@@ -152,6 +158,9 @@ final class ProductsTable
             ])
             ->filters([
                 TernaryFilter::make('is_web_visible'),
+                Filter::make('new_from_integra')
+                    ->label('Új az Integrából')
+                    ->query(fn (Builder $query): Builder => $query->awaitingWebshopApproval()),
                 TernaryFilter::make('is_featured')
                     ->label('Kiemelt'),
             ])
@@ -172,6 +181,12 @@ final class ProductsTable
                             'termekek-kijeloltek-' . now()->format('Y-m-d'),
                             $data['delimiter'],
                         )),
+                    BulkAction::make('showInWebshop')
+                        ->label('Megjelenítés a webshopban')
+                        ->icon(Heroicon::OutlinedEye)
+                        ->requiresConfirmation()
+                        ->deselectRecordsAfterCompletion()
+                        ->action(fn (Collection $records): int => Product::query()->whereKey($records->modelKeys())->update(['is_web_visible' => true])),
                     DeleteBulkAction::make(),
                 ]),
             ]);

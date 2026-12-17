@@ -105,6 +105,16 @@ final class ProductFactory extends Factory
     }
 
     /**
+     * Az Integra7Syncer által az ERP-ben új kódból létrehozott termék.
+     */
+    public function createdFromIntegra(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'created_from_integra_at' => now(),
+        ]);
+    }
+
+    /**
      * Akciós termék. A null százalék az ERP üres „Akció %” mezőjét utánozza.
      */
     public function onSale(?float $percentage = 30): static

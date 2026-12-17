@@ -129,6 +129,7 @@ final class Integra7Syncer
                     'slug' => $this->uniqueSlug($code),
                     'stock_quantity' => max(0.0, $available->get($code, 0.0)),
                     'is_web_visible' => false,
+                    'created_from_integra_at' => now(),
                 ]);
             }
 

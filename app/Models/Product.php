@@ -244,6 +244,18 @@ final class Product extends Model
     }
 
     /**
+     * Az Integra7-ben új kódból rejtve létrehozott termékek, amelyeket még nem
+     * kapcsoltak be a webshopban.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function awaitingWebshopApproval(Builder $query): void
+    {
+        $query->whereNotNull('created_from_integra_at')->where('is_web_visible', false);
+    }
+
+    /**
      * Az adminban kiemeltnek jelölt termékek (főoldal, "Kiemelt termékeink").
      *
      * @param  Builder<self>  $query
@@ -449,6 +461,7 @@ final class Product extends Model
         return [
             'is_service' => 'boolean',
             'is_web_visible' => 'boolean',
+            'created_from_integra_at' => 'datetime',
             'is_inactive' => 'boolean',
             'weight' => 'decimal:3',
             'inner_diameter' => 'float',
